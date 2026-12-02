@@ -1136,7 +1136,7 @@ def get_queue_status(
 
     if not can_read_visit(db, claims, patient):
         raise HTTPException(status_code=403, detail="This visit belongs to a room queue")
-    if patient.status in ROOM_LIVE:
+    if patient.status in (*ROOM_LIVE, "room_cancelled"):
         return {"your_token": patient.token_number, "status": patient.status, "current_token": None,
                 "queue_position": None, "patients_ahead": None, "estimated_wait_minutes": None}
 

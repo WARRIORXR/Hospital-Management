@@ -217,7 +217,8 @@ export default function QueueClient() {
 
   if (patient.status.startsWith("room_")) {
     const labels: Record<string,string> = {room_unassigned:"Chờ phân phòng", room_waiting:"Đang chờ",
-      room_called:"Đã gọi · Mời vào phòng", room_consulting:"Đang khám"};
+      room_called:"Đã gọi · Mời vào phòng", room_consulting:"Đang khám", room_absent:"Đã ghi nhận vắng",
+      room_cancelled:"Phiếu đã hủy"};
     return <main className="mx-auto max-w-lg space-y-4 p-8" lang="vi"><h1 className="text-3xl font-bold">Phiếu #{patient.token_number}</h1>
       <p>{patient.name}</p><p>{labels[patient.status]}</p>
       {patient.initial_step?.room_code && <p className="text-xl">Phòng {patient.initial_step.room_code}</p>}</main>;

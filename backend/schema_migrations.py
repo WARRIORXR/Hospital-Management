@@ -26,6 +26,7 @@ def migrate(engine):
         conn.execute(text("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)"))
         if conn.execute(text("SELECT version FROM schema_migrations WHERE version=1")).first():
             upgrade_dispatch(conn)
+            upgrade_shift_exceptions(conn)
             return
 
         inspector = inspect(conn)
@@ -61,6 +62,22 @@ def migrate(engine):
         """))
         conn.execute(text("INSERT INTO schema_migrations (version) VALUES (1)"))
         upgrade_dispatch(conn)
+        upgrade_shift_exceptions(conn)
+
+
+def upgrade_shift_exceptions(conn):
+    if conn.execute(text("SELECT version FROM schema_migrations WHERE version=3")).first():
+        return
+    from models.room import ShiftChange
+    for table, column, definition in (
+        ("room_shifts", "state", "VARCHAR NOT NULL DEFAULT 'open'"),
+        ("dispatch_events", "reason", "VARCHAR"),
+        ("dispatch_events", "source_shift_id", "INTEGER REFERENCES room_shifts(id)"),
+    ):
+        if column not in {c["name"] for c in inspect(conn).get_columns(table)}:
+            conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    ShiftChange.__table__.create(conn, checkfirst=True)
+    conn.execute(text("INSERT INTO schema_migrations (version) VALUES (3)"))
 
 
 def upgrade_dispatch(conn):

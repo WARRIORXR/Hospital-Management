@@ -217,7 +217,7 @@ export async function patientLandingRoute(phone: string): Promise<string> {
         typeof record.id === "number"
       ) {
         const status = String(record.status ?? "").toLowerCase();
-        if (status.startsWith("room_") || ["waiting", "called", "consulting"].includes(status)) {
+        if ((status.startsWith("room_") && status !== "room_cancelled") || ["waiting", "called", "consulting"].includes(status)) {
           return `/queue/${record.id}`;
         }
       }

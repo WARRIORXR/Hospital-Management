@@ -3,6 +3,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { usePortalSession } from "@/lib/auth";
 import { Room, Ticket, useFeed, useCommand } from "@/lib/dispatch";
+import Exceptions from "./Exceptions";
 
 const field = "block w-full rounded-lg border border-slate-300 bg-white p-2";
 const panel = "space-y-4 rounded-xl border border-slate-200 bg-white p-5";
@@ -18,7 +19,7 @@ export default function ReceptionPage() {
   const [target, setTarget] = useState<{id:number; version:number} | null>(null);
   const services = new Map(rooms.data?.flatMap(r => r.services.map(s => [s.code,s.name] as const)));
   const ticket = waiting.data?.find(p => p.id === selected);
-  const eligible = rooms.data?.filter(r => r.shift && r.services.some(s => s.code === ticket?.service)) ?? [];
+  const eligible = rooms.data?.filter(r => r.shift?.state === "open" && r.services.some(s => s.code === ticket?.service)) ?? [];
   const room = eligible.find(r => r.shift?.id === target?.id && r.shift?.version === target?.version);
   function issue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,10 +53,11 @@ export default function ReceptionPage() {
           <button className={button} disabled={!ticket || !room || cmd.busy} onClick={()=> {
             if (ticket && target) void cmd.send(`/dispatch/tickets/${ticket.id}/assign`, {shift_id:target.id,version:target.version}, result=>{
               cmd.setMessage(`Đã phân phiếu #${result.number} đến ${result.room}.`); choose(null); setTarget(null); waiting.refresh(); rooms.refresh();
-            });
+            },()=>{setTarget(null);waiting.refresh();rooms.refresh();});
           }}>Xác nhận phân phòng</button>
         </section>
       </div><p role="status">{cmd.message || waiting.error || rooms.error}</p>
+      <Exceptions rooms={rooms.data ?? []} waiting={waiting.data ?? []} refresh={()=>{waiting.refresh();rooms.refresh();}} />
       <Link className="text-blue-700 underline" href="/hall">Mở bảng gọi số</Link>
     </div>
   </main>;

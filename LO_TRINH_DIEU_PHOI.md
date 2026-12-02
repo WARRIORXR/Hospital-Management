@@ -132,12 +132,14 @@ Các mã giúp tra việc cần làm trước. **BE** phụ trách API và dữ 
 
 ### Mốc 3 · Xử lý vắng mặt và chuyển phòng
 
-- [ ] **BE11 · Chuyển một lượt đang chờ.** Sau KT04, kết thúc lần gán cũ và mở lần gán mới trong cùng giao dịch. Sau chuyển P101 → P102, giữ mã phiếu, giờ đăng ký, lý do và người chuyển.
-- [ ] **BE12 · Xử lý vắng, xếp lại và hủy.** Sau BE09, điều chỉnh các thao tác sẵn có cho ca phòng. Đánh dấu người vừa gọi vắng phải giải phóng chỗ. Xếp lại phải ghi được người thực hiện và lý do.
-- [ ] **BE13 · Tạm ngừng hoặc đóng ca.** Sau BE07, cung cấp thao tác đổi trạng thái và phản hồi xung đột phiên bản. Tạm ngừng P102 trước khi quầy xác nhận phải chặn gán mới. Lượt đã gán vẫn còn để quầy xử lý.
-- [ ] **FE05 · Cho quầy xử lý thay đổi.** Sau BE11–13, thêm chọn phòng thay thế, nhập lý do và làm mới khi hai quầy cùng thao tác. Thử chuyển một lượt và kiểm tra nó biến mất khỏi hàng cũ.
-- [ ] **FE06 · Cho người trực cập nhật ca.** Sau BE12–13, thêm báo có mặt, tạm ngừng, đánh dấu vắng và xếp lại theo quyền. Khi P102 ngừng, quầy thấy được các phiếu cần xử lý.
-- [ ] **KT05 · Thử trùng và xung đột.** Sau FE05–06, thử gửi lại sau mất phản hồi và thử hai quầy xác nhận từ cùng một phiên bản. Trường hợp đầu trả kết quả cũ, trường hợp sau yêu cầu quầy thứ hai xem lại. Kiểm tra trực tiếp rằng mỗi lượt chỉ còn một lần gán hiệu lực.
+- [x] **BE11 · Chuyển một lượt đang chờ.** Sau KT04, kết thúc lần gán cũ và mở lần gán mới trong cùng giao dịch. Sau chuyển P101 → P102, giữ mã phiếu, giờ đăng ký, lý do và người chuyển.
+- [x] **BE12 · Xử lý vắng, xếp lại và hủy.** Sau BE09, điều chỉnh các thao tác sẵn có cho ca phòng. Đánh dấu người vừa gọi vắng phải giải phóng chỗ. Xếp lại phải ghi được người thực hiện và lý do.
+- [x] **BE13 · Tạm ngừng hoặc đóng ca.** Sau BE07, cung cấp thao tác đổi trạng thái và phản hồi xung đột phiên bản. Tạm ngừng P102 trước khi quầy xác nhận phải chặn gán mới. Lượt đã gán vẫn còn để quầy xử lý.
+- [x] **FE05 · Cho quầy xử lý thay đổi.** Sau BE11–13, thêm chọn phòng thay thế, nhập lý do và làm mới khi hai quầy cùng thao tác. Thử chuyển một lượt và kiểm tra nó biến mất khỏi hàng cũ.
+- [x] **FE06 · Cho người trực cập nhật ca.** Sau BE12–13, thêm báo có mặt, tạm ngừng, đánh dấu vắng và xếp lại theo quyền. Khi P102 ngừng, quầy thấy được các phiếu cần xử lý.
+- [x] **KT05 · Thử trùng và xung đột.** Sau FE05–06, thử gửi lại sau mất phản hồi và thử hai quầy xác nhận từ cùng một phiên bản. Trường hợp đầu trả kết quả cũ, trường hợp sau yêu cầu quầy thứ hai xem lại. Kiểm tra trực tiếp rằng mỗi lượt chỉ còn một lần gán hiệu lực.
+
+Đối chiếu mốc 3 trên nền mốc 2 của nhóm tại commit c4aada8. Bộ kiểm thử chạy đạt 58 bài trên SQLite và 2 bài tích hợp điều phối trên PostgreSQL, gồm tình huống hai quầy chuyển cùng một phiếu. Các ca đã có trước khi nâng cấp mặc định ở trạng thái mở trong khung giờ đã cấu hình.
 
 ### Mốc 4 · Thiết kế và dựng bản sao số
 
@@ -176,4 +178,4 @@ Các mã giúp tra việc cần làm trước. **BE** phụ trách API và dữ 
 - [ ] **KT11 · Đo độ chính xác và độ trễ.** Sau KT06 và KT10, đối chiếu W lúc gán với thời gian thực từ gán đến bắt đầu. Tính P95 độ trễ cập nhật, kiểm mục tiêu 95% trong 2 giây, 0 lượt ở hai hàng và 0 lần phân sai dịch vụ trong tập thử.
 - [ ] **KT12 · Bàn giao cho người khác chạy.** Sau KT08 và KT11, dùng cơ sở dữ liệu thử để kiểm tra sao lưu/khôi phục. Đưa cho một người khác hướng dẫn cài đặt, tài khoản mẫu và hai kịch bản. Hoàn tất khi họ dựng lại được bản demo và tra được kết quả đo.
 
-**Việc tiếp theo là BE01.** Tạo P101, P102 cùng phục vụ Nội tổng quát và P103 phục vụ Ngoại. Khi nạp lại dữ liệu mẫu mà vẫn có đúng ba phòng, chuyển sang BE02 để thêm ca phòng.
+**Việc tiếp theo sau khi review mốc 3 là BS01.** Vẽ mặt bằng quầy và ba phòng P101, P102, P103 rồi đối chiếu mã phòng với danh mục.

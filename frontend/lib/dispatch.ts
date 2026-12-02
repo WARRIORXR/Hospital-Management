@@ -4,7 +4,9 @@ import { apiUrl } from "./api";
 import { portalFetch } from "./auth";
 
 export type Ticket = { id: number; number: number; service: string; priority: string; status: string; room?: string };
-export type Room = { code: string; services: {code: string; name: string}[]; shift: {id: number; version: number} | null };
+export type ShiftState = "open" | "paused" | "closed" | "scheduled";
+export const shiftLabel = {open:"Đang nhận",paused:"Tạm ngừng",closed:"Hết ca",scheduled:"Chưa mở"};
+export type Room = { code: string; services: {code: string; name: string}[]; shift: {id: number; version: number; state: ShiftState} | null };
 
 export function useFeed<T>(path: string | null, publicView = false) {
   const [snapshot, setSnapshot] = useState<{path: string; value: T} | null>(null);
@@ -38,7 +40,7 @@ export function useCommand() {
   const locked = useRef(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  async function send(path: string, body: object, success: (result: Ticket) => void) {
+  async function send<T = Ticket>(path: string, body: object, success: (result: T) => void, conflict?: () => void) {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
@@ -54,6 +56,7 @@ export function useCommand() {
         body:JSON.stringify({...body, request_key:key})});
       const result = await response.json();
       if (!response.ok) {
+        if (response.status === 409) conflict?.();
         if (response.status < 500) sessionStorage.removeItem(slot);
         throw Error(typeof result.detail === "string" ? result.detail : "Vui lòng kiểm tra thông tin.");
       }

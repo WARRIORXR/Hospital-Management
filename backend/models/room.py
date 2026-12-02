@@ -36,6 +36,24 @@ class RoomShift(Base):
     doctor_id = Column(ForeignKey("doctors.id"), nullable=False)
     doctor = relationship("Doctor")
     version = Column(Integer, nullable=False, server_default="0")
+    state = Column(String, nullable=False, server_default="open")
+
+    def state_at(self, now):
+        if now >= self.ends_at:
+            return "closed"
+        if now < self.starts_at:
+            return "scheduled"
+        return self.state
+
+
+class ShiftChange(Base):
+    __tablename__ = "shift_changes"
+    actor_id = Column(ForeignKey("users.id"), primary_key=True)
+    request_key = Column(String, primary_key=True)
+    shift_id = Column(ForeignKey("room_shifts.id"), nullable=False)
+    state = Column(String, nullable=False)
+    version = Column(Integer, nullable=False)
+    at = Column(DateTime, nullable=False)
 
 
 class VisitStep(Base):
@@ -88,3 +106,5 @@ class DispatchEvent(Base):
     request_key = Column(String, nullable=False)
     fingerprint = Column(String, nullable=False)
     receipt = Column(String, nullable=False)
+    reason = Column(String)
+    source_shift_id = Column(ForeignKey("room_shifts.id"))

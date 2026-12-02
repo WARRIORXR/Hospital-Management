@@ -28,6 +28,7 @@ class ServiceOut(BaseModel):
 class ShiftOut(BaseModel):
     id: int
     version: int
+    state: str
     starts_at: datetime
     ends_at: datetime
     doctor_id: int
@@ -41,7 +42,7 @@ class RoomOut(BaseModel):
 
 
 def shift_summary(shift):
-    return ShiftOut(id=shift.id, version=shift.version, starts_at=shift.starts_at.replace(tzinfo=timezone.utc),
+    return ShiftOut(id=shift.id, version=shift.version, state=shift.state, starts_at=shift.starts_at.replace(tzinfo=timezone.utc),
                     ends_at=shift.ends_at.replace(tzinfo=timezone.utc),
                     doctor_id=shift.doctor_id, doctor_name=shift.doctor.name)
 
