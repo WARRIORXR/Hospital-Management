@@ -1,7 +1,9 @@
 import os
+import sqlite3
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 
@@ -63,6 +65,12 @@ DATABASE_URL = _get_database_url()
 engine_kwargs = {"future": True}
 if DATABASE_URL.startswith("sqlite"):
     engine_kwargs["connect_args"] = {"check_same_thread": False}
+
+@event.listens_for(Engine, "connect")
+def enable_sqlite_foreign_keys(connection, record):
+    if isinstance(connection, sqlite3.Connection):
+        connection.execute("PRAGMA foreign_keys=ON")
+
 
 engine = create_engine(DATABASE_URL, **engine_kwargs)
 

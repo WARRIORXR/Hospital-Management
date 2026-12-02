@@ -1,0 +1,17 @@
+[
+  {
+    "code": "P101",
+    "services": [{ "code": "general", "name": "Nội tổng quát" }],
+    "shift": { "id": 1, "starts_at": "2026-12-02T01:00:00Z", "ends_at": "2026-12-02T05:00:00Z", "doctor_id": 1, "doctor_name": "BS. An" }
+  },
+  {
+    "code": "P102",
+    "services": [{ "code": "general", "name": "Nội tổng quát" }],
+    "shift": { "id": 2, "starts_at": "2026-12-02T01:00:00Z", "ends_at": "2026-12-02T05:00:00Z", "doctor_id": 2, "doctor_name": "BS. Bình" }
+  },
+  {
+    "code": "P103",
+    "services": [{ "code": "surgery", "name": "Ngoại" }],
+    "shift": { "id": 3, "starts_at": "2026-12-02T01:00:00Z", "ends_at": "2026-12-02T05:00:00Z", "doctor_id": 3, "doctor_name": "BS. Chi" }
+  }
+]

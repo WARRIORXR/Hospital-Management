@@ -10,10 +10,15 @@ from threading import Lock
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from sqlalchemy import func, inspect, text
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
-from database import engine, Base, get_db, SessionLocal
+from database import engine, get_db, SessionLocal
+from hospital_clock import HOSPITAL_TIMEZONE, day_bounds, hospital_day, today_start_utc, utc_now
+from schema_migrations import migrate
+from rooms_api import router as rooms_router
+from models.room import RoomAssignment, RoomShift, VisitStep
+from ticket_numbers import lock_ticket_allocation, next_ticket_number
 from models import (
     Department,
     DemoImportMeta,
@@ -48,25 +53,7 @@ from auth import (
 # DATABASE SETUP & SEEDING
 # --------------------------------------------------
 
-Base.metadata.create_all(bind=engine)
-
-
-def ensure_schema():
-    """Add columns introduced after the first release to existing databases."""
-    inspector = inspect(engine)
-    if "patients" not in inspector.get_table_names():
-        return
-
-    columns = {column["name"] for column in inspector.get_columns("patients")}
-    if "created_at" not in columns:
-        with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE patients ADD COLUMN created_at TIMESTAMP"))
-            connection.execute(
-                text("UPDATE patients SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL")
-            )
-
-
-ensure_schema()
+migrate(engine)
 
 
 def seed_initial_data():
@@ -183,6 +170,7 @@ app = FastAPI(
     description="Intelligent Hospital Queue & Patient Flow System",
     version="1.0.0"
 )
+app.include_router(rooms_router)
 
 
 # --------------------------------------------------
@@ -253,21 +241,9 @@ PRIORITY_ORDER = {
     "regular": 4
 }
 
-HOSPITAL_TIMEZONE = timezone(timedelta(hours=5, minutes=30))  # IST
 ACTIVE_STATUSES = ("waiting", "called", "consulting")
 TERMINAL_STATUSES = ("completed", "skipped", "cancelled")
 PHONE_PATTERN = re.compile(r"^[0-9]{10}$")
-
-
-def today_start_utc() -> datetime:
-    """Naive UTC timestamp for midnight today in the hospital's timezone.
-
-    Patient rows store naive UTC datetimes, so day-scoped queries compare
-    against this value instead of relying on the server's local timezone.
-    """
-    local_now = datetime.now(HOSPITAL_TIMEZONE)
-    local_midnight = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
-    return local_midnight.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def get_patient_or_404(db: Session, patient_id: int) -> Patient:
@@ -604,6 +580,9 @@ def create_patient(
         )
     dept_code = patient.department.value.lower() if hasattr(patient.department, "value") else str(patient.department).lower()
 
+    lock_ticket_allocation(db)
+    registered_at = utc_now()
+    start, end = day_bounds(hospital_day(registered_at))
     department = (
         db.query(Department)
         .filter(Department.code == dept_code, Department.is_active == True)
@@ -628,7 +607,8 @@ def create_patient(
         .filter(
             Patient.phone == patient.phone,
             Patient.status.in_(ACTIVE_STATUSES),
-            Patient.created_at >= today_start_utc(),
+            Patient.created_at >= start,
+            Patient.created_at < end,
         )
         .order_by(Patient.id.desc())
         .first()
@@ -647,17 +627,7 @@ def create_patient(
         )
 
     # Tokens restart at #1 every hospital day, per department.
-    last_patient = (
-        db.query(Patient)
-        .filter(
-            Patient.department == dept_code,
-            Patient.created_at >= today_start_utc()
-        )
-        .order_by(Patient.token_number.desc())
-        .first()
-    )
-
-    next_token = last_patient.token_number + 1 if last_patient else 1
+    next_token = next_ticket_number(db, dept_code, start, end)
 
     new_patient = Patient(
         name=name,
@@ -668,7 +638,7 @@ def create_patient(
         status="waiting",
         symptoms=(patient.symptoms or "").strip() or None,
         priority=(patient.priority.value if hasattr(patient.priority, "value") else patient.priority) or "regular",
-        created_at=datetime.now(timezone.utc).replace(tzinfo=None)
+        created_at=registered_at
     )
 
     db.add(new_patient)
@@ -909,7 +879,14 @@ def get_patient(
     if not claims_may_access(claims, patient):
         raise HTTPException(status_code=403, detail="This record belongs to a different patient.")
 
-    return patient
+    initial = db.query(VisitStep, RoomShift.room_code).outerjoin(
+        RoomAssignment, (RoomAssignment.step_id == VisitStep.id) & RoomAssignment.ended_at.is_(None)
+    ).outerjoin(RoomShift, RoomShift.id == RoomAssignment.shift_id).filter(
+        VisitStep.patient_id == patient.id, VisitStep.sequence == 1).first()
+    record = {column.name: getattr(patient, column.name) for column in Patient.__table__.columns}
+    record["initial_step"] = ({"id": initial[0].id, "service_code": initial[0].service_code,
+                               "room_code": initial.room_code} if initial else None)
+    return record
 
 
 # --------------------------------------------------
@@ -1562,7 +1539,8 @@ def export_today_csv(db: Session = Depends(get_db)):
     writer = _csv.writer(buffer)
     writer.writerow([
         "token_number", "department", "patient_name", "age", "phone",
-        "priority", "status", "symptoms", "registered_at_ist",
+        "priority", "status", "symptoms",
+        "registered_at_ist" if HOSPITAL_TIMEZONE.key == "Asia/Kolkata" else "registered_at_local",
     ])
     ist = HOSPITAL_TIMEZONE
     for row in rows:

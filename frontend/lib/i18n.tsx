@@ -353,6 +353,7 @@ const en = {
   "sections.signedInAs": "Signed in as {name}",
   "sections.continue": "Continue →",
   "sections.issuedNote": "Employee codes are issued by the hospital administrator. Patients never need a code.",
+  "sections.receptionDemo": "Reception desk demo (Vietnamese)",
 
   "hospital.title": "Hospital Setup",
   "hospital.subtitle": "Departments, OPD hours and specialists.",
@@ -717,6 +718,7 @@ const hi: Record<TranslationKey, string> = {
   "sections.signedInAs": "{name} के रूप में साइन इन",
   "sections.continue": "जारी रखें →",
   "sections.issuedNote": "कर्मचारी कोड अस्पताल एडमिन जारी करता है। मरीज़ों को कोई कोड नहीं चाहिए।",
+  "sections.receptionDemo": "स्वागत डेस्क डेमो (वियतनामी)",
 
   "hospital.title": "हॉस्पिटल सेटअप",
   "hospital.subtitle": "विभाग, OPD समय और विशेषज्ञ।",
