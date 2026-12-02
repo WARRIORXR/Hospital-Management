@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_BASE_URL } from "@/lib/api";
+import RoomShifts from "./RoomShifts";
 import { formatClock } from "@/lib/format";
 import { clearPortalSession, portalFetch, useHydrated, usePortalSession } from "@/lib/auth";
 import {
@@ -389,6 +390,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* ERROR NOTICE */}
+        {session?.role === "admin" && <RoomShifts />}
         {error && (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">
             ⚠️ {error} Ensure the backend server is running at {API_BASE_URL}.

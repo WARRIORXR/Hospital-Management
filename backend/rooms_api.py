@@ -60,6 +60,16 @@ def list_rooms(service: str | None = None, at: AwareDatetime | None = None, db: 
                     shift=active.get(room.code)) for room in db.scalars(query)]
 
 
+@router.get("/rooms/{room_code}/shifts", response_model=list[ShiftOut],
+            dependencies=[Depends(require_role("hospital", "admin"))])
+def upcoming_shifts(room_code: str, db: Session = Depends(get_db)):
+    if not db.get(Room, room_code):
+        raise HTTPException(404, "Room not found")
+    shifts = db.scalars(select(RoomShift).options(joinedload(RoomShift.doctor)).where(
+        RoomShift.room_code == room_code, RoomShift.ends_at > utc_now()).order_by(RoomShift.starts_at))
+    return [shift_summary(shift) for shift in shifts]
+
+
 @router.post("/rooms/{room_code}/shifts", response_model=ShiftOut, status_code=201,
              dependencies=[Depends(require_role("hospital", "admin"))])
 def create_shift(room_code: str, payload: ShiftInput, db: Session = Depends(get_db)):
