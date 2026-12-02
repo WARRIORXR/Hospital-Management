@@ -167,6 +167,7 @@ export default function DoctorPortalPage() {
   // Staff console is gated: employees sign in with their code + PIN.
   useEffect(() => {
     if (!hydrated) return;
+    if (session?.role === "room") { router.replace("/doctor/room"); return; }
     if (!session || (session.role !== "staff" && session.role !== "admin")) {
       router.replace("/login/staff");
       return;

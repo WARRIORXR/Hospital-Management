@@ -17,7 +17,8 @@ from database import engine, get_db, SessionLocal
 from hospital_clock import HOSPITAL_TIMEZONE, day_bounds, hospital_day, today_start_utc, utc_now
 from schema_migrations import migrate
 from rooms_api import router as rooms_router
-from models.room import RoomAssignment, RoomShift, VisitStep
+from dispatch import LIVE as ROOM_LIVE, router as dispatch_router
+from models.room import DispatchEvent, RoomAssignment, RoomShift, VisitStep
 from ticket_numbers import lock_ticket_allocation, next_ticket_number
 from models import (
     Department,
@@ -171,6 +172,7 @@ app = FastAPI(
     version="1.0.0"
 )
 app.include_router(rooms_router)
+app.include_router(dispatch_router)
 
 
 # --------------------------------------------------
@@ -606,7 +608,7 @@ def create_patient(
         db.query(Patient)
         .filter(
             Patient.phone == patient.phone,
-            Patient.status.in_(ACTIVE_STATUSES),
+            Patient.status.in_((*ACTIVE_STATUSES, *ROOM_LIVE)),
             Patient.created_at >= start,
             Patient.created_at < end,
         )
@@ -775,7 +777,9 @@ def get_patients(
     db: Session = Depends(get_db)
 ):
 
-    query = db.query(Patient)
+    # Manual reception tickets have a separately authorized room queue.
+    query = db.query(Patient).filter(~db.query(DispatchEvent.id).filter(
+        DispatchEvent.patient_id == Patient.id, DispatchEvent.action == "issue").exists())
 
     if today:
         query = query.filter(Patient.created_at >= today_start_utc())
@@ -824,7 +828,7 @@ def get_patient_by_phone(
         db.query(Patient)
         .filter(
             Patient.phone == phone,
-            Patient.status.in_(ACTIVE_STATUSES),
+            Patient.status.in_((*ACTIVE_STATUSES, *ROOM_LIVE)),
             Patient.created_at >= today_start_utc(),
         )
         .order_by(Patient.id.desc())
@@ -847,7 +851,7 @@ def get_patient_by_phone(
 
     # Full records require an OTP-verified session for this number (or staff
     # credentials); anonymous callers only learn that a record exists.
-    if claims_may_access(claims, patient):
+    if can_read_visit(db, claims, patient):
         return patient
 
     return {"id": patient.id, "requires_verification": True, "phone": phone}
@@ -856,6 +860,13 @@ def get_patient_by_phone(
 # --------------------------------------------------
 # GET SINGLE PATIENT
 # --------------------------------------------------
+
+def can_read_visit(db, claims, patient):
+    if not claims_may_access(claims, patient):
+        return False
+    if claims.get("role") == "staff":
+        return not db.query(DispatchEvent.id).filter_by(patient_id=patient.id, action="issue").first()
+    return True
 
 @app.get("/patients/{patient_id}")
 def get_patient(
@@ -876,7 +887,7 @@ def get_patient(
             detail="Patient not found"
         )
 
-    if not claims_may_access(claims, patient):
+    if not can_read_visit(db, claims, patient):
         raise HTTPException(status_code=403, detail="This record belongs to a different patient.")
 
     initial = db.query(VisitStep, RoomShift.room_code).outerjoin(
@@ -1122,6 +1133,12 @@ def get_queue_status(
 
     if not claims_may_access(claims, patient):
         raise HTTPException(status_code=403, detail="This record belongs to a different patient.")
+
+    if not can_read_visit(db, claims, patient):
+        raise HTTPException(status_code=403, detail="This visit belongs to a room queue")
+    if patient.status in ROOM_LIVE:
+        return {"your_token": patient.token_number, "status": patient.status, "current_token": None,
+                "queue_position": None, "patients_ahead": None, "estimated_wait_minutes": None}
 
     # Find patient currently being served. Day-scoped so stale called/
     # consulting rows from previous hospital days don't bleed into today's

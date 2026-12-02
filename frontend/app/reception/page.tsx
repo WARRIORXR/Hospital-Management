@@ -1,90 +1,62 @@
 "use client";
-
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, DoorOpen, Ticket } from "lucide-react";
-import rooms from "./rooms.sample.json";
+import { usePortalSession } from "@/lib/auth";
+import { Room, Ticket, useFeed, useCommand } from "@/lib/dispatch";
 
-const tickets = [
-  { code: "N042", service: "general", name: "Nội tổng quát" },
-  { code: "G043", service: "surgery", name: "Ngoại" },
-];
-
-const panel = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
-const option = "flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 has-checked:border-blue-600 has-checked:bg-blue-50";
+const field = "block w-full rounded-lg border border-slate-300 bg-white p-2";
+const panel = "space-y-4 rounded-xl border border-slate-200 bg-white p-5";
+const button = "rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-40";
 
 export default function ReceptionPage() {
-  const [ticketCode, selectTicket] = useState(tickets[0].code);
-  const [roomCode, selectRoom] = useState("");
-  const [assigned, setAssigned] = useState<Record<string, string>>({});
-  const [receipt, setReceipt] = useState("");
-  const waiting = tickets.filter(ticket => !assigned[ticket.code]);
-  const ticket = waiting.find(item => item.code === ticketCode);
-  const eligible = rooms.filter(room => room.shift && room.services.some(s => s.code === ticket?.service));
-  const room = eligible.find(item => item.code === roomCode);
-
-  function confirm() {
-    if (!ticket || !room) return;
-    setAssigned({ ...assigned, [ticket.code]: room.code });
-    setReceipt(`Đã phân phiếu ${ticket.code} đến phòng ${room.code} trong bản mẫu.`);
-    selectTicket(waiting.find(item => item.code !== ticket.code)?.code ?? "");
-    selectRoom("");
+  const session = usePortalSession();
+  const allowed = session?.role === "reception";
+  const rooms = useFeed<Room[]>(allowed ? "/rooms" : null);
+  const waiting = useFeed<Ticket[]>(allowed ? "/dispatch/waiting" : null);
+  const cmd = useCommand();
+  const [selected, choose] = useState<number | null>(null);
+  const [target, setTarget] = useState<{id:number; version:number} | null>(null);
+  const services = new Map(rooms.data?.flatMap(r => r.services.map(s => [s.code,s.name] as const)));
+  const ticket = waiting.data?.find(p => p.id === selected);
+  const eligible = rooms.data?.filter(r => r.shift && r.services.some(s => s.code === ticket?.service)) ?? [];
+  const room = eligible.find(r => r.shift?.id === target?.id && r.shift?.version === target?.version);
+  function issue(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    void cmd.send("/dispatch/tickets", {...values, age:Number(values.age)}, result => {
+      choose(result.id); setTarget(null); waiting.refresh(); form.reset();
+      cmd.setMessage(`Đã cấp phiếu #${result.number}, đang chờ phân phòng.`);
+    });
   }
-
-  return (
-    <main lang="vi" className="min-h-screen bg-slate-50 text-slate-950">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <Link href="/sections" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <ArrowLeft size={16} /> Cổng QueueLess
-          </Link>
-          <span className="text-sm text-slate-500">Dữ liệu mô phỏng</span>
-        </div>
-      </header>
-      <div className="mx-auto max-w-6xl px-5 py-10">
-        <h1 className="mb-8 text-3xl font-bold tracking-tight">Quầy phân phòng</h1>
-        <div className="grid items-start gap-4 md:grid-cols-3">
-          <section className={panel} aria-labelledby="waiting">
-            <h2 id="waiting" className="mb-4 flex items-center gap-2 text-lg font-semibold"><Ticket size={19} /> Phiếu chờ phân</h2>
-            <div className="space-y-2">
-              {waiting.map(item => (
-                <label key={item.code} className={option}>
-                  <input type="radio" name="ticket" checked={ticket?.code === item.code}
-                    onChange={() => { selectTicket(item.code); selectRoom(""); }} />
-                  <span><strong className="block">{item.code}</strong><span className="text-sm text-slate-600">{item.name}</span></span>
-                </label>
-              ))}
-              {waiting.length === 0 && <p className="text-sm text-slate-600">Đã phân hết phiếu mẫu.</p>}
-            </div>
-          </section>
-          <section className={panel} aria-labelledby="rooms">
-            <h2 id="rooms" className="mb-4 flex items-center gap-2 text-lg font-semibold"><DoorOpen size={19} /> Phòng có thể chọn</h2>
-            <div className="space-y-2">
-              {eligible.map(item => (
-                <label key={item.code} className={option}>
-                  <input type="radio" name="room" checked={roomCode === item.code} onChange={() => selectRoom(item.code)} />
-                  <span><strong className="block">{item.code}</strong><span className="text-sm text-slate-600">{item.shift.doctor_name}</span></span>
-                </label>
-              ))}
-              {eligible.length === 0 && <p className="text-sm text-slate-600">{ticket ? "Chưa có phòng phù hợp." : "Chưa chọn phiếu."}</p>}
-            </div>
-          </section>
-          <section className={panel} aria-labelledby="confirm">
-            <h2 id="confirm" className="mb-4 text-lg font-semibold">Xác nhận phân phòng</h2>
-            <dl className="grid grid-cols-2 gap-y-3 text-sm">
-              <dt>Phiếu</dt><dd className="text-right font-semibold">{ticket?.code ?? "—"}</dd>
-              <dt>Dịch vụ</dt><dd className="text-right">{ticket?.name ?? "—"}</dd>
-              <dt>Phòng đích</dt><dd className="text-right font-semibold">{room?.code ?? "Chưa chọn"}</dd>
-            </dl>
-            <button type="button" onClick={confirm} disabled={!room} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 p-3 text-sm font-bold text-white disabled:bg-slate-200 disabled:text-slate-500">
-              Xác nhận phiếu mẫu <ArrowRight size={16} />
-            </button>
-          </section>
-        </div>
-        <div role="status" className="mt-5 flex items-center gap-2 text-sm font-medium text-emerald-800">
-          {receipt && <><Check size={17} /> {receipt}</>}
-        </div>
-      </div>
-    </main>
-  );
+  if (!allowed) return <main className="p-8"><Link className="text-blue-700 underline" href="/login/reception">Đăng nhập quầy tiếp nhận</Link></main>;
+  return <main lang="vi" className="min-h-screen bg-slate-50 p-6 text-slate-900">
+    <div className="mx-auto max-w-6xl space-y-5"><h1 className="text-3xl font-bold">Quầy phân phòng</h1>
+      <div className="grid gap-4 md:grid-cols-3">
+        <form onSubmit={issue} className={panel}><h2 className="text-xl font-semibold">Cấp phiếu</h2>
+          <label className="block">Họ tên<input className={field} name="name" required maxLength={120}/></label>
+          <label className="block">Tuổi<input className={field} name="age" type="number" min="1" max="120" required/></label>
+          <label className="block">Điện thoại<input className={field} name="phone" type="tel" pattern="[0-9]{10}" required/></label>
+          <label className="block">Dịch vụ<select className={field} name="service" required>{Array.from(services, ([code,name]) => <option key={code} value={code}>{name}</option>)}</select></label>
+          <label className="block">Ưu tiên<select className={field} name="priority">{Object.entries({regular:"Thông thường",follow_up:"Tái khám",elderly:"Người cao tuổi",pregnant:"Thai phụ",emergency:"Khẩn"}).map(([code,name]) => <option key={code} value={code}>{name}</option>)}</select></label>
+          <button className={button} disabled={cmd.busy || !services.size}>Cấp phiếu</button>
+        </form>
+        <section className={panel}><h2 className="text-xl font-semibold">Phiếu chờ phân</h2>
+          {waiting.data?.map(t => <label className="block" key={t.id}><input name="ticket" type="radio" checked={selected===t.id} onChange={()=>{choose(t.id);setTarget(null);}}/> #{t.number} · {services.get(t.service) ?? t.service}</label>)}
+          {waiting.data?.length === 0 && <p>Chưa có phiếu chờ phân.</p>}
+        </section>
+        <section className={panel}><h2 className="text-xl font-semibold">Phòng tiếp nhận</h2>
+          {ticket && <p>Phiếu #{ticket.number} · {services.get(ticket.service)}</p>}
+          {eligible.map(r => <label key={r.code} className="block"><input type="radio" name="room" checked={room?.code===r.code} onChange={()=>setTarget(r.shift)}/> {r.code}</label>)}
+          {ticket && !eligible.length && <p>Chưa có ca phù hợp.</p>}
+          <button className={button} disabled={!ticket || !room || cmd.busy} onClick={()=> {
+            if (ticket && target) void cmd.send(`/dispatch/tickets/${ticket.id}/assign`, {shift_id:target.id,version:target.version}, result=>{
+              cmd.setMessage(`Đã phân phiếu #${result.number} đến ${result.room}.`); choose(null); setTarget(null); waiting.refresh(); rooms.refresh();
+            });
+          }}>Xác nhận phân phòng</button>
+        </section>
+      </div><p role="status">{cmd.message || waiting.error || rooms.error}</p>
+      <Link className="text-blue-700 underline" href="/hall">Mở bảng gọi số</Link>
+    </div>
+  </main>;
 }

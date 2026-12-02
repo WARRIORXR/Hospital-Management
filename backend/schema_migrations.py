@@ -25,6 +25,7 @@ def migrate(engine):
             conn.execute(text("SELECT pg_advisory_xact_lock(6710101)"))
         conn.execute(text("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)"))
         if conn.execute(text("SELECT version FROM schema_migrations WHERE version=1")).first():
+            upgrade_dispatch(conn)
             return
 
         inspector = inspect(conn)
@@ -59,6 +60,20 @@ def migrate(engine):
             WHERE NOT EXISTS (SELECT 1 FROM visit_steps v WHERE v.patient_id=p.id AND v.sequence=1)
         """))
         conn.execute(text("INSERT INTO schema_migrations (version) VALUES (1)"))
+        upgrade_dispatch(conn)
+
+
+def upgrade_dispatch(conn):
+    if conn.execute(text("SELECT version FROM schema_migrations WHERE version=2")).first():
+        return
+    if "version" not in {c["name"] for c in inspect(conn).get_columns("room_shifts")}:
+        conn.execute(text("ALTER TABLE room_shifts ADD COLUMN version INTEGER NOT NULL DEFAULT 0"))
+    if "patient_id" not in {c["name"] for c in inspect(conn).get_columns("room_assignments")}:
+        conn.execute(text("ALTER TABLE room_assignments ADD COLUMN patient_id INTEGER REFERENCES patients(id) ON DELETE CASCADE"))
+        conn.execute(text("UPDATE room_assignments SET patient_id=(SELECT patient_id FROM visit_steps WHERE visit_steps.id=room_assignments.step_id)"))
+        conn.execute(text("CREATE UNIQUE INDEX uq_visit_open_assignment ON room_assignments(patient_id) WHERE ended_at IS NULL"))
+    Base.metadata.create_all(conn)
+    conn.execute(text("INSERT INTO schema_migrations (version) VALUES (2)"))
 
 
 if __name__ == "__main__":

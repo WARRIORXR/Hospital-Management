@@ -274,6 +274,8 @@ export default function SectionsPage() {
           <Link href="/reception" className="text-sm font-semibold text-blue-700 underline">
             {t("sections.receptionDemo")}
           </Link>
+          <Link href="/doctor/room" className="ml-4 text-blue-700 underline">Phòng khám</Link>
+          <Link href="/hall" className="ml-4 text-blue-700 underline">Bảng gọi số</Link>
         </div>
       </div>
     </main>

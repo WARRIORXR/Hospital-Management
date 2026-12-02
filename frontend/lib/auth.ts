@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { apiUrl } from "@/lib/api";
 
-export type PortalRole = "admin" | "hospital" | "staff";
+export type PortalRole = "admin" | "hospital" | "staff" | "reception" | "room";
 
 export type PortalSession = {
   role: PortalRole;
@@ -26,12 +26,16 @@ export const ROLE_ROUTES: Record<PortalRole, string> = {
   admin: "/admin",
   hospital: "/hospital",
   staff: "/doctor",
+  reception: "/reception",
+  room: "/doctor/room",
 };
 
 export const LOGIN_ROUTES: Record<PortalRole, string> = {
   admin: "/login/admin",
   hospital: "/login/hospital",
   staff: "/login/staff",
+  reception: "/login/reception",
+  room: "/login/room",
 };
 
 let portalCache: PortalSession | null = null;
@@ -213,7 +217,7 @@ export async function patientLandingRoute(phone: string): Promise<string> {
         typeof record.id === "number"
       ) {
         const status = String(record.status ?? "").toLowerCase();
-        if (["waiting", "called", "consulting"].includes(status)) {
+        if (status.startsWith("room_") || ["waiting", "called", "consulting"].includes(status)) {
           return `/queue/${record.id}`;
         }
       }

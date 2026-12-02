@@ -35,6 +35,7 @@ class RoomShift(Base):
     ends_at = Column(DateTime, nullable=False)
     doctor_id = Column(ForeignKey("doctors.id"), nullable=False)
     doctor = relationship("Doctor")
+    version = Column(Integer, nullable=False, server_default="0")
 
 
 class VisitStep(Base):
@@ -52,9 +53,38 @@ class RoomAssignment(Base):
     __table_args__ = (
         Index("uq_step_open_assignment", "step_id", unique=True,
               sqlite_where=text("ended_at IS NULL"), postgresql_where=text("ended_at IS NULL")),
+        Index("uq_visit_open_assignment", "patient_id", unique=True,
+              sqlite_where=text("ended_at IS NULL"), postgresql_where=text("ended_at IS NULL")),
     )
     id = Column(Integer, primary_key=True)
     step_id = Column(ForeignKey("visit_steps.id", ondelete="CASCADE"), nullable=False)
+    patient_id = Column(ForeignKey("patients.id", ondelete="CASCADE"), nullable=False)
     shift_id = Column(ForeignKey("room_shifts.id"), nullable=False)
     assigned_at = Column(DateTime, nullable=False)
     ended_at = Column(DateTime)
+
+
+class RoomOperator(Base):
+    __tablename__ = "room_operators"
+    user_id = Column(ForeignKey("users.id"), primary_key=True)
+    doctor_id = Column(ForeignKey("doctors.id"), nullable=False)
+
+
+class OccupiedRoom(Base):
+    __tablename__ = "occupied_rooms"
+    room_code = Column(ForeignKey("rooms.code"), primary_key=True)
+    patient_id = Column(ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, unique=True)
+
+
+class DispatchEvent(Base):
+    __tablename__ = "dispatch_events"
+    __table_args__ = (UniqueConstraint("actor_id", "request_key"),)
+    id = Column(Integer, primary_key=True)
+    patient_id = Column(ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_id = Column(ForeignKey("users.id"), nullable=False)
+    shift_id = Column(ForeignKey("room_shifts.id"))
+    action = Column(String, nullable=False)
+    at = Column(DateTime, nullable=False)
+    request_key = Column(String, nullable=False)
+    fingerprint = Column(String, nullable=False)
+    receipt = Column(String, nullable=False)

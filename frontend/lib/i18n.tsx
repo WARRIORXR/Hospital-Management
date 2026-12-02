@@ -316,6 +316,8 @@ const en = {
   "login.role.admin": "Admin",
   "login.role.hospital": "Hospital",
   "login.role.staff": "Staff",
+  "login.role.room": "Phòng khám",
+  "login.role.reception": "Quầy tiếp nhận",
   "login.patientHint":
     "Patients sign in with the mobile number used during registration. Verify it with an OTP to register, track, or cancel a token.",
   "login.patientCta": "Sign in with mobile OTP →",
@@ -353,7 +355,7 @@ const en = {
   "sections.signedInAs": "Signed in as {name}",
   "sections.continue": "Continue →",
   "sections.issuedNote": "Employee codes are issued by the hospital administrator. Patients never need a code.",
-  "sections.receptionDemo": "Reception desk demo (Vietnamese)",
+  "sections.receptionDemo": "Reception desk",
 
   "hospital.title": "Hospital Setup",
   "hospital.subtitle": "Departments, OPD hours and specialists.",
@@ -681,6 +683,8 @@ const hi: Record<TranslationKey, string> = {
   "login.role.admin": "एडमिन",
   "login.role.hospital": "हॉस्पिटल",
   "login.role.staff": "स्टाफ़",
+  "login.role.room": "Phòng khám",
+  "login.role.reception": "Quầy tiếp nhận",
   "login.patientHint":
     "मरीज़ पंजीकरण में उपयोग किए गए मोबाइल नंबर से साइन इन करते हैं। टोकन लेने, ट्रैक करने या रद्द करने के लिए OTP से सत्यापित करें।",
   "login.patientCta": "मोबाइल OTP से साइन इन करें →",
@@ -718,7 +722,7 @@ const hi: Record<TranslationKey, string> = {
   "sections.signedInAs": "{name} के रूप में साइन इन",
   "sections.continue": "जारी रखें →",
   "sections.issuedNote": "कर्मचारी कोड अस्पताल एडमिन जारी करता है। मरीज़ों को कोई कोड नहीं चाहिए।",
-  "sections.receptionDemo": "स्वागत डेस्क डेमो (वियतनामी)",
+  "sections.receptionDemo": "स्वागत डेस्क",
 
   "hospital.title": "हॉस्पिटल सेटअप",
   "hospital.subtitle": "विभाग, OPD समय और विशेषज्ञ।",

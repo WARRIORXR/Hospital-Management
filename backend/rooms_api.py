@@ -27,6 +27,7 @@ class ServiceOut(BaseModel):
 
 class ShiftOut(BaseModel):
     id: int
+    version: int
     starts_at: datetime
     ends_at: datetime
     doctor_id: int
@@ -40,12 +41,12 @@ class RoomOut(BaseModel):
 
 
 def shift_summary(shift):
-    return ShiftOut(id=shift.id, starts_at=shift.starts_at.replace(tzinfo=timezone.utc),
+    return ShiftOut(id=shift.id, version=shift.version, starts_at=shift.starts_at.replace(tzinfo=timezone.utc),
                     ends_at=shift.ends_at.replace(tzinfo=timezone.utc),
                     doctor_id=shift.doctor_id, doctor_name=shift.doctor.name)
 
 
-@router.get("/rooms", response_model=list[RoomOut], dependencies=[Depends(require_role("hospital", "admin", "staff"))])
+@router.get("/rooms", response_model=list[RoomOut], dependencies=[Depends(require_role("hospital", "admin", "staff", "reception"))])
 def list_rooms(service: str | None = None, at: AwareDatetime | None = None, db: Session = Depends(get_db)):
     instant = at.astimezone(timezone.utc).replace(tzinfo=None) if at else utc_now()
     query = select(Room).options(selectinload(Room.services)).order_by(Room.code)

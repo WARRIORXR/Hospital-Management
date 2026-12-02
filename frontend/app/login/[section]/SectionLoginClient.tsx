@@ -18,14 +18,16 @@ import {
   type PortalRole,
 } from "@/lib/auth";
 
-const PORTAL_SECTIONS = ["admin", "hospital", "staff"] as const;
+const PORTAL_SECTIONS = ["admin", "hospital", "staff", "reception", "room"] as const;
 
-type SectionKey = "admin" | "hospital" | "staff" | "patient";
+type SectionKey = PortalRole | "patient";
 
 const TITLE_KEYS = {
   admin: "login.adminTitle",
   hospital: "login.hospitalTitle",
   staff: "login.staffTitle",
+  room: "login.role.room",
+  reception: "login.role.reception",
   patient: "login.patientTitle",
 } as const;
 
@@ -33,6 +35,8 @@ const SUBTITLE_KEYS = {
   admin: "login.adminSubtitle",
   hospital: "login.hospitalSubtitle",
   staff: "login.staffSubtitle",
+  room: "login.staffSubtitle",
+  reception: "login.staffSubtitle",
   patient: "login.patientSubtitle",
 } as const;
 
