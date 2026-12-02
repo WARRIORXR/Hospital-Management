@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePortalSession } from "@/lib/auth";
+import { portalFetch, usePortalSession } from "@/lib/auth";
 import { Ticket, ShiftState, shiftLabel, useFeed, useCommand } from "@/lib/dispatch";
 
 export default function RoomDesk() {
@@ -14,6 +14,18 @@ export default function RoomDesk() {
   const path = shift ? `/dispatch/shifts/${shift.id}` : null;
   const queue = useFeed<Ticket[]>(allowed ? path : null);
   const cmd = useCommand();
+  const [signalMessage, signalStatus] = useState("");
+  useEffect(()=>{
+    if (!path || !allowed) return;
+    const controller=new AbortController();
+    const send=()=>portalFetch(path.replace("/dispatch/","/twin/")+"/signal",{method:"POST",signal:controller.signal})
+      .then(async r=>{if (!r.ok) throw Error(); const data=await r.json();
+        if (!controller.signal.aborted) signalStatus(data.verified?"Đã xác minh":"Cần đối chiếu hàng phòng");})
+      .catch(()=>{if (!controller.signal.aborted) signalStatus("Mất tín hiệu máy phòng");});
+    void send();
+    const timer=setInterval(send,15000);
+    return ()=>{controller.abort();clearInterval(timer);};
+  },[path,allowed]);
   const [reason,setReason] = useState("");
   function refresh() { queue.refresh(); shifts.refresh(); }
   function exception(p:Ticket, action:"absent"|"requeue") {
@@ -32,6 +44,13 @@ export default function RoomDesk() {
       {shifts.data?.map(s=><option key={s.id} value={s.id}>{s.room} · ca {s.id}</option>)}</select></label>
     {shifts.data?.length===0 && <p>Chưa được phân ca.</p>}
     {shift && <section className="space-y-3 rounded border p-4"><h2>Trạng thái ca · {shiftLabel[shift.state]}</h2>
+      <p>Tín hiệu bản sao số · {signalMessage}</p>
+      {shift.state!=="closed" && <button className="underline" onClick={async ()=>{
+        try {
+          const res=await portalFetch("/twin/shifts/"+shift.id+"/signal?confirm=true",{method:"POST"});
+          signalStatus(res.ok?"Đã xác minh":"Chưa xác minh được ca");
+        } catch {signalStatus("Mất tín hiệu máy phòng");}
+      }}>Tôi đã đối chiếu hàng chờ và người trong phòng</button>}
       {shift.state!=="closed" && shift.state!=="scheduled" && <div className="flex gap-4">
         {(["open","paused","closed"] as const).map(state=><button key={state} className="underline" disabled={cmd.busy || (state==="paused" && shift.state==="paused")}
           onClick={()=>void cmd.send(path+"/state",{state,version:shift.version},()=>{refresh();cmd.setMessage("Đã ghi nhận trạng thái ca.");},refresh)}>

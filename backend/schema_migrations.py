@@ -27,6 +27,7 @@ def migrate(engine):
         if conn.execute(text("SELECT version FROM schema_migrations WHERE version=1")).first():
             upgrade_dispatch(conn)
             upgrade_shift_exceptions(conn)
+            upgrade_twin(conn)
             return
 
         inspector = inspect(conn)
@@ -63,6 +64,15 @@ def migrate(engine):
         conn.execute(text("INSERT INTO schema_migrations (version) VALUES (1)"))
         upgrade_dispatch(conn)
         upgrade_shift_exceptions(conn)
+        upgrade_twin(conn)
+
+
+def upgrade_twin(conn):
+    if not conn.execute(text("SELECT version FROM schema_migrations WHERE version=4")).first():
+        from models.room import RoomSignal, TwinEvent
+        for model in (RoomSignal, TwinEvent):
+            model.__table__.create(conn, checkfirst=True)
+        conn.execute(text("INSERT INTO schema_migrations (version) VALUES (4)"))
 
 
 def upgrade_shift_exceptions(conn):
