@@ -57,6 +57,7 @@ export default function ReceptionPage() {
           }}>Xác nhận phân phòng</button>
         </section>
       </div><p role="status">{cmd.message || waiting.error || rooms.error}</p>
+      <Link className="block font-semibold text-teal-800 underline" href="/reception/twin">Mở bản sao số khu khám →</Link>
       <Exceptions rooms={rooms.data ?? []} waiting={waiting.data ?? []} refresh={()=>{waiting.refresh();rooms.refresh();}} />
       <Link className="text-blue-700 underline" href="/hall">Mở bảng gọi số</Link>
     </div>

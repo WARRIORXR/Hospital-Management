@@ -16,6 +16,12 @@ from hospital_clock import day_bounds, hospital_day, today_start_utc, utc_now
 from models import Patient
 from models.room import ClinicalService, DispatchEvent, OccupiedRoom, Room, RoomAssignment, RoomOperator, RoomShift, ShiftChange, VisitStep
 from ticket_numbers import lock_ticket_allocation, next_ticket_number
+from models.room import TwinEvent
+
+
+def record_twin(db, action, shifts, now, patient_id=None):
+    versions = {s.room_code: {"shift": s.id, "version": s.version} for s in shifts}
+    db.add(TwinEvent(action=action, patient_id=patient_id, shifts=json.dumps(versions), at=now))
 
 router = APIRouter(prefix="/dispatch")
 desk = require_role("reception")
@@ -81,6 +87,10 @@ def execute(db, claims, payload, action, change):
     if shift:
         shift.version += 1
         result["room"] = shift.room_code
+        affected = [shift]
+        if isinstance(payload, Transfer):
+            affected.append(db.get(RoomShift, payload.source_shift_id))
+        record_twin(db, action.split("/")[0], affected, now, patient.id)
     db.add(DispatchEvent(patient_id=patient.id, actor_id=actor, request_key=key, action=action,
                          shift_id=shift.id if shift else None, at=now, fingerprint=fingerprint, receipt=json.dumps(result),
                          reason=getattr(payload, "reason", None), source_shift_id=getattr(payload, "source_shift_id", None)))
@@ -326,5 +336,6 @@ def set_shift_state(shift_id: int, payload: ShiftCommand, claims=Depends(operato
     shift.version += 1
     result = {"state": shift.state, "version": shift.version}
     db.add(ShiftChange(actor_id=actor, request_key=key, shift_id=shift.id, at=now, **result))
+    record_twin(db, "state", [shift], now)
     db.commit()
     return result

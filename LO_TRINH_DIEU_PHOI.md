@@ -59,9 +59,9 @@ Làm lần lượt từ trên xuống. Mỗi ô là một việc có thể đón
 
 ### 4. Dựng bản sao số trên sơ đồ 2D
 
-- [ ] Ghi sự kiện chờ phát trong cùng giao dịch với thay đổi nghiệp vụ. Khi chuyển phòng, cập nhật phiên bản cả hai phòng. Làm API lấy ảnh trạng thái và kênh SSE đẩy thay đổi tới màn quầy. Bỏ qua sự kiện trùng, tải lại ảnh trạng thái nếu thiếu phiên bản.
-- [ ] Mỗi phòng trên sơ đồ hiện mã, dịch vụ, người trực, trạng thái ca, chỗ trống/đã gọi/đang khám, số chờ và lần cập nhật cuối. Tách nơi được hướng dẫn đến khỏi nơi đã xác nhận có mặt.
-- [ ] Thử tín hiệu kết nối mỗi 15 giây và ngưỡng đánh dấu “Cần xác minh” sau 45 giây theo đề xuất trong báo cáo. Khi mạng trở lại, đối soát các thao tác thủ công trước khi xác nhận phòng sẵn sàng.
+- [x] Ghi sự kiện chờ phát trong cùng giao dịch với thay đổi nghiệp vụ. Khi chuyển phòng, cập nhật phiên bản cả hai phòng. Làm API lấy ảnh trạng thái và kênh SSE đẩy thay đổi tới màn quầy. Bỏ qua sự kiện trùng, tải lại ảnh trạng thái nếu thiếu phiên bản.
+- [x] Mỗi phòng trên sơ đồ hiện mã, dịch vụ, người trực, trạng thái ca, chỗ trống/đã gọi/đang khám, số chờ và lần cập nhật cuối. Tách nơi được hướng dẫn đến khỏi nơi đã xác nhận có mặt.
+- [x] Thử tín hiệu kết nối mỗi 15 giây và ngưỡng đánh dấu “Cần xác minh” sau 45 giây theo đề xuất trong báo cáo. Khi mạng trở lại, đối soát các thao tác thủ công trước khi xác nhận phòng sẵn sàng.
 
 **Nghiệm thu.** Gán N042 làm số chờ tăng một. Gọi N042 làm số chờ giảm một và vị trí chuyển sang đã giữ. Rút mạng khi đang khám phải hiện dữ liệu cũ. Phát lại hoặc bỏ sót một sự kiện rồi kết nối lại vẫn khôi phục đúng trạng thái.
 
@@ -143,15 +143,35 @@ Các mã giúp tra việc cần làm trước. **BE** phụ trách API và dữ 
 
 ### Mốc 4 · Thiết kế và dựng bản sao số
 
-- [ ] **BS01 · Vẽ mặt bằng mẫu.** Có thể làm ngay sau BE01. Vẽ ba phòng và quầy, ghi mã phòng ổn định lên từng hình. Đối chiếu mỗi hình với đúng một phòng trong danh mục.
-- [ ] **BS02 · Vẽ các trạng thái của một phòng.** Sau BS01, phác P102 ở lúc trống, có người chờ, đã gọi giữ chỗ, đang khám và mất tín hiệu. Tách ba thông tin trên thẻ phòng gồm trạng thái ca, vị trí khám và độ mới dữ liệu. Đọc được từng trạng thái khi bỏ màu.
-- [ ] **BS03 · Lập bảng sự kiện.** Sau BS02 và BE11–13, ghi cho từng thao tác các giá trị trước/sau của số chờ, số đang gọi, phiên bản và phòng bị ảnh hưởng. Dùng N042 để kiểm tra rằng gán phòng chưa đồng nghĩa với người bệnh đã đến.
-- [ ] **BE14 · Lưu sự kiện cùng giao dịch.** Sau BS03, ghi mã sự kiện, phiên bản phòng, mã lượt và thời điểm vào hộp sự kiện chờ phát. Thử một lần chuyển thất bại giữa chừng, cả hai phòng phải giữ nguyên trạng thái.
-- [ ] **BE15 · Cung cấp ảnh trạng thái và luồng SSE.** Sau BE14, trả trạng thái hiện hành khi mở màn quầy và phát sự kiện mới theo quyền sau khi ghi thành công. Với cùng phiên bản, tải lại phải cho cùng số chờ và số đang gọi.
-- [ ] **BE16 · Ghi tín hiệu kết nối của máy phòng.** Sau BE02, lưu giờ máy chủ nhận tín hiệu, thử chu kỳ 15 giây và ngưỡng cũ 45 giây. Máy phòng đứng yên nhưng còn kết nối phải phân biệt được với máy đã mất mạng.
-- [ ] **FE07 · Đưa dữ liệu thật lên mặt bằng.** Sau BS02, BE15–16, ánh xạ thẻ phòng theo mã, hiện số chờ, số đang gọi và lần xác nhận cuối. So sánh P102 trên sơ đồ với cửa sổ nhân viên sau từng thao tác.
-- [ ] **FE08 · Khôi phục màn hình khi mất sự kiện.** Sau FE07, bỏ qua sự kiện lặp, lấy lại ảnh trạng thái khi nhảy phiên bản và hiển thị “Cần xác minh” khi quá hạn. Bật mạng lại giữa một ca đang khám phải giữ đúng người trong phòng.
-- [ ] **KT06 · Thử bản sao số.** Sau FE08, chạy gán → gọi → bắt đầu → hoàn tất, chuyển phòng, mất mạng và nối lại. Đối chiếu số chờ, số đang giữ chỗ và phiên bản ở từng bước. Ghi cả giờ máy chủ lưu sự kiện và giờ quầy hiển thị để đo độ trễ.
+- [x] **BS01 · Vẽ mặt bằng mẫu.** Có thể làm ngay sau BE01. Vẽ ba phòng và quầy, ghi mã phòng ổn định lên từng hình. Đối chiếu mỗi hình với đúng một phòng trong danh mục.
+- [x] **BS02 · Vẽ các trạng thái của một phòng.** Sau BS01, phác P102 ở lúc trống, có người chờ, đã gọi giữ chỗ, đang khám và mất tín hiệu. Tách ba thông tin trên thẻ phòng gồm trạng thái ca, vị trí khám và độ mới dữ liệu. Đọc được từng trạng thái khi bỏ màu.
+- [x] **BS03 · Lập bảng sự kiện.** Sau BS02 và BE11–13, ghi cho từng thao tác các giá trị trước/sau của số chờ, số đang gọi, phiên bản và phòng bị ảnh hưởng. Dùng N042 để kiểm tra rằng gán phòng chưa đồng nghĩa với người bệnh đã đến.
+- [x] **BE14 · Lưu sự kiện cùng giao dịch.** Sau BS03, ghi mã sự kiện, phiên bản phòng, mã lượt và thời điểm vào hộp sự kiện chờ phát. Thử một lần chuyển thất bại giữa chừng, cả hai phòng phải giữ nguyên trạng thái.
+- [x] **BE15 · Cung cấp ảnh trạng thái và luồng SSE.** Sau BE14, trả trạng thái hiện hành khi mở màn quầy và phát sự kiện mới theo quyền sau khi ghi thành công. Với cùng phiên bản, tải lại phải cho cùng số chờ và số đang gọi.
+- [x] **BE16 · Ghi tín hiệu kết nối của máy phòng.** Sau BE02, lưu giờ máy chủ nhận tín hiệu, thử chu kỳ 15 giây và ngưỡng cũ 45 giây. Máy phòng đứng yên nhưng còn kết nối phải phân biệt được với máy đã mất mạng.
+- [x] **FE07 · Đưa dữ liệu thật lên mặt bằng.** Sau BS02, BE15–16, ánh xạ thẻ phòng theo mã, hiện số chờ, số đang gọi và lần xác nhận cuối. So sánh P102 trên sơ đồ với cửa sổ nhân viên sau từng thao tác.
+- [x] **FE08 · Khôi phục màn hình khi mất sự kiện.** Sau FE07, bỏ qua sự kiện lặp, lấy lại ảnh trạng thái khi nhảy phiên bản và hiển thị “Cần xác minh” khi quá hạn. Bật mạng lại giữa một ca đang khám phải giữ đúng người trong phòng.
+- [x] **KT06 · Thử bản sao số.** Sau FE08, chạy gán → gọi → bắt đầu → hoàn tất, chuyển phòng, mất mạng và nối lại. Đối chiếu số chờ, số đang giữ chỗ và phiên bản ở từng bước. Ghi cả giờ máy chủ lưu sự kiện và giờ quầy hiển thị để đo độ trễ.
+
+**Bảng sự kiện trên mặt bằng mẫu.** Ví dụ theo dõi phiếu N042 khi hai phòng ban đầu trống. Số chờ chỉ đếm phiếu ở trạng thái chờ trong hàng của phòng. Phiên bản dưới đây là phiên bản nghiệp vụ của ca.
+
+| Thao tác | Phòng | Số chờ trước → sau | Vị trí trước → sau | Phiên bản |
+|---|---|---|---|---|
+| Cấp N042 tại quầy | Quầy | 0 → 0 tại các phòng | Trống → trống | Giữ nguyên |
+| Gán P101 | P101 | 0 → 1 | Trống → trống | +1 |
+| Chuyển P101 sang P102 | P101 và P102 | 1 → 0 và 0 → 1 | Cả hai vẫn trống | +1 mỗi ca |
+| Gọi N042 | P102 | 1 → 0 | Trống → đã gọi giữ chỗ | +1 |
+| Bắt đầu khám | P102 | 0 → 0 | Đã gọi → đang khám | +1 |
+| Hoàn tất | P102 | 0 → 0 | Đang khám → trống | +1 |
+| Vắng sau khi gọi | Phòng gọi | 0 → 0 | Đã gọi → trống | +1 |
+| Xếp lại lượt vắng | Phòng cũ | 0 → 1 nếu ca nhận; vẫn 0 nếu quầy trả về chờ phân | Không đổi | +1 |
+| Hủy lượt | Phòng đang gán, nếu có | Giảm 1 nếu đang chờ, giữ nguyên nếu đã vắng | Không đổi | +1 nếu có ca |
+| Mở, ngừng, đóng ca | Phòng đổi ca | Không đổi | Không đổi | +1 |
+| Tín hiệu máy phòng, xác minh lại | Phòng gửi | Không đổi | Không đổi | Giữ phiên bản ca, tăng mã sự kiện |
+
+**KT06.** Mở bản sao số từ quầy tại `/reception/twin`. Mặt bằng mẫu đặt các phòng theo mã dọc hành lang đối diện quầy. Sự kiện chuyển phòng mang phiên bản cả hai ca. Quầy nạp lại ảnh trạng thái nhất quán sau sự kiện mới và khi kết nối lại. Mỗi máy phòng mở màn ca gửi tín hiệu mỗi 15 giây. Sau 45 giây thiếu tín hiệu, quầy hiện “Cần xác minh”; người trực đối chiếu hàng và vị trí trước khi xác nhận lại.
+
+Trên Edge với dữ liệu mẫu đã thử gán → chuyển → gọi → bắt đầu khám → ngắt mạng máy phòng → nối lại và xác minh → hoàn tất. P102 vẫn giữ đúng số đang khám khi nối lại. Trong lần thử trên localhost, sự kiện bắt đầu khám ghi lúc 13:59:41.103 UTC và quầy nhận lúc 13:59:41.202 UTC; sự kiện hoàn tất tương ứng 14:00:23.485 và 14:00:23.590 UTC. Đây là hai mẫu độ trễ nhận dữ liệu tại trình duyệt. Bài kiểm thử API còn ép lỗi lúc ghi sự kiện chuyển phòng và kiểm tra cả hai hàng cùng phiên bản đều giữ nguyên.
 
 ### Mốc 5 · Tính và hiển thị gợi ý phòng
 
@@ -178,4 +198,4 @@ Các mã giúp tra việc cần làm trước. **BE** phụ trách API và dữ 
 - [ ] **KT11 · Đo độ chính xác và độ trễ.** Sau KT06 và KT10, đối chiếu W lúc gán với thời gian thực từ gán đến bắt đầu. Tính P95 độ trễ cập nhật, kiểm mục tiêu 95% trong 2 giây, 0 lượt ở hai hàng và 0 lần phân sai dịch vụ trong tập thử.
 - [ ] **KT12 · Bàn giao cho người khác chạy.** Sau KT08 và KT11, dùng cơ sở dữ liệu thử để kiểm tra sao lưu/khôi phục. Đưa cho một người khác hướng dẫn cài đặt, tài khoản mẫu và hai kịch bản. Hoàn tất khi họ dựng lại được bản demo và tra được kết quả đo.
 
-**Việc tiếp theo sau khi review mốc 3 là BS01.** Vẽ mặt bằng quầy và ba phòng P101, P102, P103 rồi đối chiếu mã phòng với danh mục.
+**Việc tiếp theo sau khi review mốc 4 là BE17.** Lọc phòng theo dịch vụ, ca, người trực và độ mới dữ liệu trước khi tính thời gian chờ.

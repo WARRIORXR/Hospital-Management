@@ -20,6 +20,22 @@ class ClinicalService(Base):
     name = Column(String, nullable=False)
 
 
+class TwinEvent(Base):
+    __tablename__ = "twin_events"
+    id = Column(Integer, primary_key=True)
+    action = Column(String, nullable=False)
+    patient_id = Column(Integer)
+    shifts = Column(String, nullable=False)
+    at = Column(DateTime, nullable=False)
+
+
+class RoomSignal(Base):
+    __tablename__ = "room_signals"
+    shift_id = Column(ForeignKey("room_shifts.id"), primary_key=True)
+    seen = Column(DateTime, nullable=False)
+    verified = Column(Integer, nullable=False)
+
+
 class Room(Base):
     __tablename__ = "rooms"
     code = Column(String, primary_key=True)

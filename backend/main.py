@@ -173,6 +173,8 @@ app = FastAPI(
 )
 app.include_router(rooms_router)
 app.include_router(dispatch_router)
+from twin import router as twin_router
+app.include_router(twin_router)
 
 
 # --------------------------------------------------
