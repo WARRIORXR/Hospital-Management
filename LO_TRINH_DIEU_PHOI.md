@@ -43,9 +43,9 @@ Làm lần lượt từ trên xuống. Mỗi ô là một việc có thể đón
 
 ### 2. Chạy quầy và phòng khám bằng thao tác thủ công
 
-- [ ] Quầy có quyền tạo lượt, xác nhận dịch vụ và ưu tiên, cấp phiếu, sau đó chọn một phòng hợp lệ. Tách quyền quầy khỏi phiên bệnh nhân OTP hiện có. Gửi lại yêu cầu cấp phiếu hoặc gán phòng trả về đúng kết quả đã ghi.
-- [ ] Đổi hàng và quy tắc chiếm chỗ từ khoa sang ca phòng. Ghi riêng giờ gọi, giờ thực sự bắt đầu khám và giờ kết thúc. Với luồng mới, chỉ đóng bước khám thường sau khi đã vào khám. Bảng hành lang hiện số gọi và phòng. Nhân viên chỉ thao tác được phòng mình phụ trách.
-- [ ] Lưu dấu người thao tác và thời điểm. Trong PostgreSQL, bảo đảm một lượt chỉ có một lần gán đang hiệu lực, một vị trí chỉ giữ một người đã gọi hoặc đang khám. Thử hai yêu cầu đồng thời từ hai phiên riêng.
+- [x] Quầy có quyền tạo lượt, xác nhận dịch vụ và ưu tiên, cấp phiếu, sau đó chọn một phòng hợp lệ. Tách quyền quầy khỏi phiên bệnh nhân OTP hiện có. Gửi lại yêu cầu cấp phiếu hoặc gán phòng trả về đúng kết quả đã ghi.
+- [x] Đổi hàng và quy tắc chiếm chỗ từ khoa sang ca phòng. Ghi riêng giờ gọi, giờ thực sự bắt đầu khám và giờ kết thúc. Với luồng mới, chỉ đóng bước khám thường sau khi đã vào khám. Bảng hành lang hiện số gọi và phòng. Nhân viên chỉ thao tác được phòng mình phụ trách.
+- [x] Lưu dấu người thao tác và thời điểm. Trong PostgreSQL, bảo đảm một lượt chỉ có một lần gán đang hiệu lực, một vị trí chỉ giữ một người đã gọi hoặc đang khám. Thử hai yêu cầu đồng thời từ hai phiên riêng.
 
 **Nghiệm thu.** P101 đang khám vẫn cho phép P102 gọi một người khác. P102 gọi thêm lần nữa khi đang giữ chỗ thì người kế vẫn chờ. Tải lại hai màn hình vẫn khớp. Đến đây đã có bản demo hai màn hình đầu tiên.
 
@@ -110,24 +110,36 @@ Các mã giúp tra việc cần làm trước. **BE** phụ trách API và dữ 
 
 ### Mốc 2 · Quầy phân thủ công và hai phòng gọi độc lập
 
-- [ ] **BE06 · Cấp phiếu tại quầy.** Sau BE04–05, bổ sung quyền tiếp nhận và API tạo lượt từ dịch vụ, mức ưu tiên đã xác nhận và mã yêu cầu. Gửi lại cùng yêu cầu trả cùng một phiếu. Kiểm tra luồng đăng ký OTP cũ vẫn dùng được.
-- [ ] **BE07 · Gán một phiếu vào một ca phòng.** Sau BE02, BE03 và BE06, kiểm tra dịch vụ, ca, quyền, phiên bản và khóa chống gửi trùng trong giao dịch. Gán N042 sang P102 thành công, thử gán sang P103 bị từ chối và số lượt trong hàng vẫn đúng.
-- [ ] **BE08 · Gọi người kế tiếp theo ca phòng.** Sau BE07, mở rộng logic gọi theo khoa trong [API Python](backend/main.py). Với ba lượt giả, P101 và P102 mỗi phòng gọi được một người, người thứ ba ở P102 vẫn chờ. Giữ thứ tự ưu tiên trong mỗi hàng.
-- [ ] **BE09 · Ghi giờ vào và kết thúc khám.** Sau BE08, ghi riêng giờ gọi, bắt đầu và kết thúc, cùng nhân viên thực hiện. Với bước khám mới, thử hoàn tất ngay khi vừa gọi phải bị từ chối. Gửi lại thao tác bắt đầu vẫn giữ giờ đầu tiên.
-- [ ] **BE10 · Cho mỗi màn hình đọc đúng dữ liệu.** Sau BE08, cấp dữ liệu hàng phòng cho nhân viên trong ca, trạng thái phiếu cho chủ lượt và số gọi cùng mã phòng cho hành lang. Kiểm tra bằng ba vai trò tương ứng.
-- [ ] **FE02 · Nối màn quầy với API.** Sau FE01, BE06–07, nối hai thao tác cấp phiếu và gán phòng. Cấp N042 nhưng chưa gán thì vẫn tìm được ở danh sách chờ phân. Gán xong mới hiện nơi cần đến.
-- [ ] **FE03 · Chuyển màn nhân viên sang ca phòng.** Sau BE08–10, sửa [màn nhân viên](frontend/app/doctor/page.tsx) để chọn ca được phân và thực hiện gọi, vào khám, hoàn tất. Mở hai cửa sổ P101/P102 rồi tải lại, mỗi cửa sổ vẫn hiện đúng lượt của mình.
-- [ ] **FE04 · Làm bảng gọi số hành lang.** Sau BE10, hiển thị số đang gọi và mã phòng bằng dữ liệu công khai. Gọi N042 ở P102 thì bảng hiện đúng hai giá trị đó.
-- [ ] **KT04 · Nghiệm thu bản demo đầu.** Sau FE02–04, chạy bằng hai tài khoản nhân viên và một quầy trên PostgreSQL thử nghiệm. Hai phòng gọi đồng thời được, một phòng giữ tối đa một người, tải lại vẫn đúng. Chạy lại KT01–02 để kiểm tra luồng cũ.
+- [x] **BE06 · Cấp phiếu tại quầy.** Sau BE04–05, bổ sung quyền tiếp nhận và API tạo lượt từ dịch vụ, mức ưu tiên đã xác nhận và mã yêu cầu. Gửi lại cùng yêu cầu trả cùng một phiếu. Kiểm tra luồng đăng ký OTP cũ vẫn dùng được.
+- [x] **BE07 · Gán một phiếu vào một ca phòng.** Sau BE02, BE03 và BE06, kiểm tra dịch vụ, ca, quyền, phiên bản và khóa chống gửi trùng trong giao dịch. Gán N042 sang P102 thành công, thử gán sang P103 bị từ chối và số lượt trong hàng vẫn đúng.
+- [x] **BE08 · Gọi người kế tiếp theo ca phòng.** Sau BE07, mở rộng logic gọi theo khoa trong [API Python](backend/main.py). Với ba lượt giả, P101 và P102 mỗi phòng gọi được một người, người thứ ba ở P102 vẫn chờ. Giữ thứ tự ưu tiên trong mỗi hàng.
+- [x] **BE09 · Ghi giờ vào và kết thúc khám.** Sau BE08, ghi riêng giờ gọi, bắt đầu và kết thúc, cùng nhân viên thực hiện. Với bước khám mới, thử hoàn tất ngay khi vừa gọi phải bị từ chối. Gửi lại thao tác bắt đầu vẫn giữ giờ đầu tiên.
+- [x] **BE10 · Cho mỗi màn hình đọc đúng dữ liệu.** Sau BE08, cấp dữ liệu hàng phòng cho nhân viên trong ca, trạng thái phiếu cho chủ lượt và số gọi cùng mã phòng cho hành lang. Kiểm tra bằng ba vai trò tương ứng.
+- [x] **FE02 · Nối màn quầy với API.** Sau FE01, BE06–07, nối hai thao tác cấp phiếu và gán phòng. Cấp N042 nhưng chưa gán thì vẫn tìm được ở danh sách chờ phân. Gán xong mới hiện nơi cần đến.
+- [x] **FE03 · Chuyển màn nhân viên sang ca phòng.** Sau BE08–10, sửa [màn nhân viên](frontend/app/doctor/page.tsx) để chọn ca được phân và thực hiện gọi, vào khám, hoàn tất. Mở hai cửa sổ P101/P102 rồi tải lại, mỗi cửa sổ vẫn hiện đúng lượt của mình.
+- [x] **FE04 · Làm bảng gọi số hành lang.** Sau BE10, hiển thị số đang gọi và mã phòng bằng dữ liệu công khai. Gọi N042 ở P102 thì bảng hiện đúng hai giá trị đó.
+- [x] **KT04 · Nghiệm thu bản demo đầu.** Sau FE02–04, chạy bằng hai tài khoản nhân viên và một quầy trên PostgreSQL thử nghiệm. Hai phòng gọi đồng thời được, một phòng giữ tối đa một người, tải lại vẫn đúng. Chạy lại KT01–02 để kiểm tra luồng cũ.
+
+**Kết quả mốc 2.** Đã thử một quầy và hai tài khoản phòng trên Edge với PostgreSQL 17.12. Ba lượt được phân vào P101, P102, P102. Hai phòng gọi độc lập, bảng hành lang hiện số và phòng, tải lại giữ đúng lượt. P102 hoàn tất lượt thứ hai rồi gọi được lượt thứ ba. Bộ test API kiểm tra thêm gửi lặp, quyền theo ca, ưu tiên, phiên bản cũ, sai dịch vụ và hai phiên gọi cùng một vị trí.
+
+**Chạy lại trên cơ sở dữ liệu thử**
+
+1. Trong backend, cấu hình `DATABASE_URL`, khởi động FastAPI để áp dụng migration và lấy danh sách ID bác sĩ từ `GET /doctors`.
+2. Chạy `python create_dispatch_user.py reception QUAY01 "Quầy tiếp nhận"`. Tạo hai tài khoản phòng bằng `python create_dispatch_user.py room PHONG101 "Phòng 101" --doctor-id ID` và lặp lại cho PHONG102 với ID bác sĩ còn lại. Nhập PIN khi được hỏi.
+3. Dùng tài khoản quản lý hoặc admin tạo hai ca đang hoạt động qua `POST /rooms/P101/shifts` và `POST /rooms/P102/shifts`. Gửi `doctor_id` khớp tài khoản phòng, `starts_at` và `ends_at` có múi giờ.
+4. Đặt `NEXT_PUBLIC_API_URL` trỏ tới API trước khi build frontend. Dùng các phiên trình duyệt riêng cho quầy tại `/reception` và nhân viên tại `/doctor/room`. Mở `/hall` để xem bảng công cộng. Người bệnh tra cứu qua OTP bằng số điện thoại đăng ký tại quầy.
+5. Chạy `python -m pytest -q`. Để lặp ca thử đồng thời trên PostgreSQL, đặt `QUEUELESS_TEST_POSTGRES` tới database thử có quyền tạo schema, rồi chạy `python -m pytest -q tests/test_dispatch.py`. Bộ test tạo schema riêng cho mỗi lần chạy.
 
 ### Mốc 3 · Xử lý vắng mặt và chuyển phòng
 
-- [ ] **BE11 · Chuyển một lượt đang chờ.** Sau KT04, kết thúc lần gán cũ và mở lần gán mới trong cùng giao dịch. Sau chuyển P101 → P102, giữ mã phiếu, giờ đăng ký, lý do và người chuyển.
-- [ ] **BE12 · Xử lý vắng, xếp lại và hủy.** Sau BE09, điều chỉnh các thao tác sẵn có cho ca phòng. Đánh dấu người vừa gọi vắng phải giải phóng chỗ. Xếp lại phải ghi được người thực hiện và lý do.
-- [ ] **BE13 · Tạm ngừng hoặc đóng ca.** Sau BE07, cung cấp thao tác đổi trạng thái và phản hồi xung đột phiên bản. Tạm ngừng P102 trước khi quầy xác nhận phải chặn gán mới. Lượt đã gán vẫn còn để quầy xử lý.
-- [ ] **FE05 · Cho quầy xử lý thay đổi.** Sau BE11–13, thêm chọn phòng thay thế, nhập lý do và làm mới khi hai quầy cùng thao tác. Thử chuyển một lượt và kiểm tra nó biến mất khỏi hàng cũ.
-- [ ] **FE06 · Cho người trực cập nhật ca.** Sau BE12–13, thêm báo có mặt, tạm ngừng, đánh dấu vắng và xếp lại theo quyền. Khi P102 ngừng, quầy thấy được các phiếu cần xử lý.
-- [ ] **KT05 · Thử trùng và xung đột.** Sau FE05–06, thử gửi lại sau mất phản hồi và thử hai quầy xác nhận từ cùng một phiên bản. Trường hợp đầu trả kết quả cũ, trường hợp sau yêu cầu quầy thứ hai xem lại. Kiểm tra trực tiếp rằng mỗi lượt chỉ còn một lần gán hiệu lực.
+- [x] **BE11 · Chuyển một lượt đang chờ.** Sau KT04, kết thúc lần gán cũ và mở lần gán mới trong cùng giao dịch. Sau chuyển P101 → P102, giữ mã phiếu, giờ đăng ký, lý do và người chuyển.
+- [x] **BE12 · Xử lý vắng, xếp lại và hủy.** Sau BE09, điều chỉnh các thao tác sẵn có cho ca phòng. Đánh dấu người vừa gọi vắng phải giải phóng chỗ. Xếp lại phải ghi được người thực hiện và lý do.
+- [x] **BE13 · Tạm ngừng hoặc đóng ca.** Sau BE07, cung cấp thao tác đổi trạng thái và phản hồi xung đột phiên bản. Tạm ngừng P102 trước khi quầy xác nhận phải chặn gán mới. Lượt đã gán vẫn còn để quầy xử lý.
+- [x] **FE05 · Cho quầy xử lý thay đổi.** Sau BE11–13, thêm chọn phòng thay thế, nhập lý do và làm mới khi hai quầy cùng thao tác. Thử chuyển một lượt và kiểm tra nó biến mất khỏi hàng cũ.
+- [x] **FE06 · Cho người trực cập nhật ca.** Sau BE12–13, thêm báo có mặt, tạm ngừng, đánh dấu vắng và xếp lại theo quyền. Khi P102 ngừng, quầy thấy được các phiếu cần xử lý.
+- [x] **KT05 · Thử trùng và xung đột.** Sau FE05–06, thử gửi lại sau mất phản hồi và thử hai quầy xác nhận từ cùng một phiên bản. Trường hợp đầu trả kết quả cũ, trường hợp sau yêu cầu quầy thứ hai xem lại. Kiểm tra trực tiếp rằng mỗi lượt chỉ còn một lần gán hiệu lực.
+
+Đối chiếu mốc 3 trên nền mốc 2 của nhóm tại commit c4aada8. Bộ kiểm thử chạy đạt 58 bài trên SQLite và 2 bài tích hợp điều phối trên PostgreSQL, gồm tình huống hai quầy chuyển cùng một phiếu. Các ca đã có trước khi nâng cấp mặc định ở trạng thái mở trong khung giờ đã cấu hình.
 
 ### Mốc 4 · Thiết kế và dựng bản sao số
 
@@ -166,4 +178,4 @@ Các mã giúp tra việc cần làm trước. **BE** phụ trách API và dữ 
 - [ ] **KT11 · Đo độ chính xác và độ trễ.** Sau KT06 và KT10, đối chiếu W lúc gán với thời gian thực từ gán đến bắt đầu. Tính P95 độ trễ cập nhật, kiểm mục tiêu 95% trong 2 giây, 0 lượt ở hai hàng và 0 lần phân sai dịch vụ trong tập thử.
 - [ ] **KT12 · Bàn giao cho người khác chạy.** Sau KT08 và KT11, dùng cơ sở dữ liệu thử để kiểm tra sao lưu/khôi phục. Đưa cho một người khác hướng dẫn cài đặt, tài khoản mẫu và hai kịch bản. Hoàn tất khi họ dựng lại được bản demo và tra được kết quả đo.
 
-**Việc tiếp theo là BE01.** Tạo P101, P102 cùng phục vụ Nội tổng quát và P103 phục vụ Ngoại. Khi nạp lại dữ liệu mẫu mà vẫn có đúng ba phòng, chuyển sang BE02 để thêm ca phòng.
+**Việc tiếp theo sau khi review mốc 3 là BS01.** Vẽ mặt bằng quầy và ba phòng P101, P102, P103 rồi đối chiếu mã phòng với danh mục.

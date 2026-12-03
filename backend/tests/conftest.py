@@ -16,6 +16,22 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 _TEMP_DIR = tempfile.mkdtemp(prefix="queueless-tests-")
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_TEMP_DIR) / 'test.db'}"
+if pg_url := os.getenv("QUEUELESS_TEST_POSTGRES"):
+    # Never run cleanup fixtures against the supplied database's existing tables.
+    from uuid import uuid4
+    from sqlalchemy import create_engine
+    from sqlalchemy.engine import make_url
+    schema = "queueless_test_" + uuid4().hex
+    pg = create_engine(pg_url)
+    with pg.begin() as conn:
+        conn.exec_driver_sql(f"CREATE SCHEMA {schema}")
+    os.environ["DATABASE_URL"] = make_url(pg_url).update_query_dict(
+        {"options": f"-csearch_path={schema}"}).render_as_string(hide_password=False)
+
+    def pytest_sessionfinish(session, exitstatus):
+        with pg.begin() as conn:
+            conn.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
+        pg.dispose()
 os.environ["OTP_DEBUG"] = "true"
 # The suite shares one client IP; raise the per-IP OTP ceilings so only the
 # dedicated throttle test exercises the limiter.

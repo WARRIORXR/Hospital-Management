@@ -270,6 +270,13 @@ export default function SectionsPage() {
         <p className="mx-auto mt-8 max-w-2xl text-center text-xs leading-5 text-slate-400">
           {t("sections.issuedNote")}
         </p>
+        <div className="mt-3 text-center">
+          <Link href="/reception" className="text-sm font-semibold text-blue-700 underline">
+            {t("sections.receptionDemo")}
+          </Link>
+          <Link href="/doctor/room" className="ml-4 text-blue-700 underline">Phòng khám</Link>
+          <Link href="/hall" className="ml-4 text-blue-700 underline">Bảng gọi số</Link>
+        </div>
       </div>
     </main>
   );
